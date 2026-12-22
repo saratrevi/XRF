@@ -56,10 +56,11 @@ set of tube settings, so later runs with the same tube skip SpekPy (about 7 s);
 a different current reuses the same file. Deleting the folder clears the cache. `data/flux/spectrum_xraytube.txt` is the same tube spectrum at 0.002 mA,
 kept as a reference for the tests.
 
-A flux file gives `ph/cm²/s/keV` on the beam axis at the distance
+A flux file gives, by default, `ph/cm²/s/keV` on the beam axis at the distance
 `src_reference_distance_cm` from the source. The code multiplies it by that
 distance squared to get the source term in `ph/s/keV/sr`, which does not
-depend on distance.
+depend on distance. With `flux_units: ph_per_s_per_keV_per_sr` the file is
+that source term itself, and the config sets no reference distance.
 
 ## Outputs
 
@@ -222,7 +223,7 @@ absolute paths are used as they are.
 | `samples` | which sample file(s) in `paths.compositions` to run |
 | `include_secondary` | include inter-element secondary K fluorescence |
 | `tube.*` | X-ray tube for the SpekPy spectrum: `kvp`, `target`, `transmission_thickness_um`, `filters` (mm), `energy_step_keV`, `current_mA` |
-| `src_reference_distance_cm` | distance at which a flux file was evaluated (only without `tube:`); `flux_units` is optional, its only value is `ph_per_cm2_per_s_per_keV` |
+| `flux_units`, `src_reference_distance_cm` | what a flux file holds (only without `tube:`): `ph_per_cm2_per_s_per_keV` (default), the fluence at `src_reference_distance_cm` from the source; or `ph_per_s_per_keV_per_sr`, the source term, with no `src_reference_distance_cm` |
 | `src_x/y/z`, `det_x/y/z`, `det_normal`, `det_area` | source & detector geometry (cm) |
 | `atmosphere`, `src_vacuum_path_cm`, `det_vacuum_path_cm` | gas between tube, sample and detector (`vacuum`, the default, or `air`) and the part of each path inside the housings (cm) |
 | `grid_{x,y}_{min,max}`, `grid_n_{x,y}` | sample surface integration grid |

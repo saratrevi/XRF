@@ -129,15 +129,16 @@ def run_one_grid(flux_file, cfg: dict) -> dict:
     If the config has a ``tube:`` block, P(E) is generated with SpekPy (see
     tube.py) and flux_file must be None.
 
-    Otherwise flux_file is read.  It delivers P_raw(E) in ph/cm²/s/keV at
-    reference distance src_reference_distance_cm [cm] from the source, on the
-    beam axis (flux_units = ph_per_cm2_per_s_per_keV, the only option).  The
-    code converts it to the source term:
+    Otherwise flux_file is read, as P_raw(E) in the config's flux_units:
 
-        P_eff(E) = P_raw(E) × d_ref²   [ph/s/keV/sr]
+    - ph_per_cm2_per_s_per_keV (default): fluence on the beam axis at the
+      reference distance src_reference_distance_cm [cm] from the source,
+      converted to the source term P_eff(E) = P_raw(E) × d_ref²;
+    - ph_per_s_per_keV_per_sr: the source term itself, P_eff(E) = P_raw(E),
+      with no reference distance (src_reference_distance_cm must not be set).
 
-    so that phi_mn = P_eff × sinΦ / R_cm² is in ph/cm²/s/keV and the
-    accumulated output intensity is in ph/s.
+    P_eff is in ph/s/keV/sr, so phi_mn = P_eff × sinΦ / R_cm² is in
+    ph/cm²/s/keV and the accumulated output intensity is in ph/s.
 
     All atomic parameters are fetched from xraylib (no spreadsheet look-ups).
     All distances are in cm.  Cross-sections from xraylib are in cm²/g.
@@ -174,13 +175,20 @@ def run_one_grid(flux_file, cfg: dict) -> dict:
         energy_kev, flux_raw = load_flux_data(str(flux_file))
 
         flux_units = cfg.get("flux_units", "ph_per_cm2_per_s_per_keV")
-        if flux_units != "ph_per_cm2_per_s_per_keV":
+        if flux_units == "ph_per_cm2_per_s_per_keV":
+            # flux_raw: ph/cm²/s/keV at d_ref [cm] from the source, on the beam
+            # axis.  The fluence falls as 1/d², so × d_ref² gives ph/s/keV/sr.
+            d_ref = float(cfg["src_reference_distance_cm"])
+            P_eff = flux_raw * (d_ref ** 2)              # ph/s/keV/sr
+        elif flux_units == "ph_per_s_per_keV_per_sr":
+            # flux_raw is already the source term: no distance is involved
+            if "src_reference_distance_cm" in cfg:
+                raise ValueError("src_reference_distance_cm is not used with flux_units "
+                                 "ph_per_s_per_keV_per_sr: remove it from the config.")
+            P_eff = flux_raw                             # ph/s/keV/sr
+        else:
             raise ValueError(f"Unknown flux_units: {flux_units!r} "
-                             "(the only option is ph_per_cm2_per_s_per_keV)")
-        # flux_raw: ph/cm²/s/keV at d_ref [cm] from the source, on the beam
-        # axis.  The fluence falls as 1/d², so × d_ref² gives ph/s/keV/sr.
-        d_ref = float(cfg["src_reference_distance_cm"])
-        P_eff = flux_raw * (d_ref ** 2)                  # ph/s/keV/sr
+                             "(ph_per_cm2_per_s_per_keV or ph_per_s_per_keV_per_sr)")
 
     # ── Compositions: one file per sample, <paths.compositions>/<sample>.yml ──
     # Elements are kept in atomic-number order, so results do not depend on
